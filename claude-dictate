@@ -1,0 +1,37 @@
+#!/usr/bin/python3
+import json
+import os
+import sys
+
+from dictate.config import install, runtime_dir
+
+
+def main(args):
+    if args == ["--install"]:
+        install()
+    elif args == ["--status"]:
+        path = runtime_dir() / "status.json"
+        if path.is_file():
+            status = json.loads(path.read_text())
+            try:
+                os.kill(status["pid"], 0)
+            except ProcessLookupError:
+                status = {"state": "off"}
+        else:
+            status = {"state": "off"}
+        print(json.dumps(status, ensure_ascii=False))
+    elif args in (["--help"], ["-h"]):
+        print("claude-dictate [--install | --status | --history]\n按住右 Ctrl 听写，松开填入。顶栏麦克风菜单可打开听写历史。")
+    elif args in ([], ["--history"]):
+        os.environ.setdefault("GDK_BACKEND", "x11")
+        from dictate.app import main as run
+        return run(show_history=bool(args))
+    else:
+        raise SystemExit("未知选项，请使用 --help")
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (RuntimeError, OSError, ImportError) as error:
+        sys.exit(str(error))

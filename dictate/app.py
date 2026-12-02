@@ -226,8 +226,9 @@ class Tray:
 
 def main(show_history=False):
     ok, _ = Gtk.init_check()
-    if not ok or os.environ.get("XDG_SESSION_TYPE") == "wayland":
-        raise RuntimeError("请在 Ubuntu 的 Xorg 图形会话中启动 Claude 语音输入")
+    session = os.environ.get("XDG_SESSION_TYPE")
+    if not ok or session == "wayland" or (not session and os.environ.get("WAYLAND_DISPLAY")):
+        raise RuntimeError("请在 Linux 的 X11（Xorg）图形桌面中启动 Claude 语音输入")
     run = runtime_dir()
     app = Gio.Application(application_id="me.kokecacao.ClaudeDictate",
                           flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)

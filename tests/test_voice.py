@@ -46,6 +46,26 @@ class Session:
 
 
 class VoiceTests(unittest.TestCase):
+    def test_opens_dedicated_tmux_session_in_the_available_desktop_terminal(self):
+        session = VoiceSession()
+        session.tmux = ['/usr/bin/tmux', '-S', '/a path/voice.sock', '-f', '/dev/null']
+        attach = [*session.tmux, 'attach-session', '-t', 'voice']
+        for name, switches in [('xdg-terminal-exec', []), ('x-terminal-emulator', ['-e']),
+                               ('gnome-terminal', ['--']), ('konsole', ['-e']),
+                               ('xfce4-terminal', ['--execute']), ('xterm', ['-e'])]:
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                terminal = Path(tmp) / name
+                terminal.touch(mode=0o755)
+                with patch.dict(os.environ, PATH=tmp), patch('dictate.voice.subprocess.Popen') as launch:
+                    session.open_terminal()
+                self.assertEqual(launch.call_args.args[0], [str(terminal), *switches, *attach])
+
+    def test_no_terminal_launcher_shows_the_actual_attach_command(self):
+        session = VoiceSession()
+        session.tmux = ['tmux', '-S', '/a path/voice.sock']
+        with patch.dict(os.environ, PATH='/nonexistent'), self.assertRaisesRegex(RuntimeError, 'attach-session'):
+            session.open_terminal()
+
     def test_profile_discovery_skips_unreadable_siblings(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)

@@ -3,11 +3,20 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from dictate.config import ROOT
 
 
 class DesktopTests(unittest.TestCase):
+    def test_wayland_with_xwayland_and_no_session_type_is_detected_before_startup(self):
+        from dictate import app
+        with patch.dict(os.environ, {"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":1"}, clear=True), \
+             patch.object(app.Gtk, "init_check", return_value=(True, [])), \
+             patch.object(app, "runtime_dir", side_effect=AssertionError("started on XWayland")):
+            with self.assertRaisesRegex(RuntimeError, "Xorg|X11"):
+                app.main()
+
     @unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("xdotool"), "Requires Xvfb and xdotool")
     def test_recording_indicator_history_and_installed_launcher(self):
         with tempfile.TemporaryDirectory() as directory:

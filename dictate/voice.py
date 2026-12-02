@@ -152,8 +152,26 @@ class VoiceSession:
     def open_terminal(self):
         if not self.tmux:
             raise RuntimeError("请先重新连接 Claude")
-        subprocess.Popen(["gnome-terminal", "--", *self.tmux, "attach-session", "-t", "voice"],
-                         start_new_session=True)
+        attach = [*self.tmux, "attach-session", "-t", "voice"]
+        launchers = (
+            ("xdg-terminal-exec",),
+            ("x-terminal-emulator", "-e"),
+            ("gnome-terminal", "--"),
+            ("ptyxis", "--"),
+            ("kgx", "--"),
+            ("konsole", "-e"),
+            ("xfce4-terminal", "--execute"),
+            ("mate-terminal", "--"),
+            ("kitty",),
+            ("alacritty", "-e"),
+            ("xterm", "-e"),
+        )
+        for name, *args in launchers:
+            executable = shutil.which(name)
+            if executable:
+                subprocess.Popen([executable, *args, *attach], start_new_session=True)
+                return
+        raise RuntimeError("请在桌面终端中运行 " + shlex.join(attach))
 
     def close(self):
         if self.tmux:

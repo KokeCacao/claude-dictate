@@ -1,65 +1,70 @@
-# Install Claude Dictate on Ubuntu
+# Install Claude Dictate
 
 **English** · [简体中文](INSTALL.zh-CN.md)
 
-Use these steps on the desktop where you want to dictate. Installation is complete when the microphone appears in the top bar and you can speak a sentence into an empty text field.
+Choose the desktop where the words should appear. If you’re installing for someone over SSH, in a container, or through WSL, use the operating system of their graphical desktop.
 
-## 1. Check the desktop and Claude Code
+| Desktop | Which project to install |
+| --- | --- |
+| **Windows 10 or 11** | Follow the [original Windows project by android6](https://github.com/android6/claude-dictate). Its AutoHotkey v2 app uses **Ctrl+Space** to start and stop. Choose this route for dictation into Windows apps, including when the installation agent runs in WSL. |
+| **macOS 26 or later** | Follow the [macOS project by maximcdq](https://github.com/maximcdq/claude-dictate-mac). It brings Claude Code’s `/voice` to Mac apps with **Fn** as the default hold-to-talk key and supports Apple silicon and Intel. |
+| **Earlier macOS** | For system-wide voice typing, enable Apple’s built-in **Dictation** in Keyboard settings. This option uses Apple’s speech recognition. [Apple’s Dictation guide](https://support.apple.com/en-us/guide/mac-help/mh40584/mac) |
+| **Linux with an X11 desktop** | Continue below for **Right Ctrl** dictation. The installer includes package commands for Debian/Ubuntu, Fedora and Arch Linux families. |
 
-Open a terminal in the user’s graphical session and run the following commands.
+## 1. Check the Linux session and microphone
+
+Check the following in a terminal on the target desktop.
 
 ```sh
-uname -s
+cat /etc/os-release
 printf 'desktop=%s session=%s display=%s\n' "$XDG_CURRENT_DESKTOP" "$XDG_SESSION_TYPE" "$DISPLAY"
 command -v claude
 claude --version
 ```
 
-The supported target is **Ubuntu GNOME on Xorg** (`session=x11`). You’ll need a microphone, GNOME’s Ubuntu AppIndicators extension, and access to `/voice` in Claude Code. If you’re using SSH or a container, run the final launch and dictation check in the actual desktop session. To switch from Wayland, save your work, log out, and choose **Ubuntu on Xorg** from the gear menu on the login screen.
+The global shortcut and paste need a local **X11 (Xorg)** session with a display. If the session is Wayland, save your work and choose an X11 session at login. Some distributions offer an “Xorg” entry for the current desktop. On systems that ship only Wayland for that desktop, an X11-capable desktop such as Xfce is another option. XWayland alone cannot deliver the shortcut across native Wayland apps.
 
-If Claude Code is missing, follow its official installation instructions. Sign in to a Claude.ai account in the interactive CLI using `/login` if needed. If voice is disabled, enter `/voice` and follow the microphone check. Claude Code manages the credentials. The Claude Dictate installer only needs the path to the executable. [Claude Code setup](https://code.claude.com/docs/en/setup) · [Voice dictation requirements](https://code.claude.com/docs/en/voice-dictation)
+For the microphone menu, use a panel with AppIndicator/StatusNotifier support. On GNOME, enable the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/). On Xfce, add **Status Tray Plugin** to the panel. On Plasma, enable **System Tray**. Panels differ in how much live preview text they display.
 
-## 2. Install the dependencies and the app
+You’ll need a local microphone, internet access, and Claude Code signed in to a Claude.ai account. If the CLI is missing, follow its setup guide. Open `claude`, use `/login` if prompted, and try recording a phrase with `/voice` before continuing. Claude Code handles the account credentials. [Claude Code setup](https://code.claude.com/docs/en/setup) · [Voice requirements](https://code.claude.com/docs/en/voice-dictation)
 
-Install any missing system packages. Only the package installation requires `sudo`.
+## 2. Install the Linux app
 
-```sh
-sudo apt install git build-essential pkg-config libx11-dev libxi-dev libxtst-dev libxres-dev libglib2.0-dev \
-  python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 gnome-shell-extension-appindicator \
-  tmux gnome-terminal alsa-utils
-```
-
-If you already have a permanent checkout, open its directory. For a fresh installation, use the following commands. If the target directory already exists, inspect it before using it.
+Use an existing permanent checkout, or install Git with your system package manager and clone the project.
 
 ```sh
 mkdir -p "$HOME/.local/opt"
 git clone https://github.com/KokeCacao/claude-dictate.git "$HOME/.local/opt/claude-dictate"
 cd "$HOME/.local/opt/claude-dictate"
+./install.sh --print-deps
 ```
+
+Run the package command it prints. It selects `apt` on Debian/Ubuntu and derivatives such as Linux Mint, `dnf` on Fedora, or `pacman` on Arch and its derivatives. If you downloaded the [ZIP](https://github.com/KokeCacao/claude-dictate/archive/refs/heads/master.zip), extract it to a permanent directory, open it in a terminal, and start with `./install.sh --print-deps`.
+
+**Other distributions** can install equivalent packages with their own package manager. Building requires a C compiler, Make, and `pkg-config` modules `x11 xi xtst xres glib-2.0`. Running requires the system Python 3 (tested with 3.10 and later) at `/usr/bin/python3` with PyGObject, GTK 3, GdkX11 and AyatanaAppIndicator3 (or AppIndicator3), plus tmux and a graphical terminal. The package commands include `xterm` as a fallback terminal and ALSA’s `arecord` as a fallback for microphone capture.
+
+With dependencies installed, run the installer **as your desktop user**.
 
 ```sh
 ./install.sh
 ```
 
-The installer uses `/usr/bin/python3`, builds the X11 helper, and adds an app menu entry for the current user. This entry points to the checkout, so keep the directory. If `claude` is available only in a particular terminal environment, run the installer there. If you move the checkout later, rerun the installer from its new location.
+It builds the X11 helper, adds a user app-menu entry and enables startup at login on the first install. Keep the checkout in place. If you move it, rerun the installer at its new location. If `claude` is available only in a particular terminal environment, run the installer there.
 
-## 3. Launch and try a sentence
+## 3. Try a sentence
 
-Open **Claude Dictate** from the Ubuntu app menu (**Claude 语音输入** in a Chinese locale). From a terminal in the graphical session, you can also run `gtk-launch claude-dictate`. If `gtk-launch` is unavailable, run `./claude-dictate` in a desktop terminal, leave it running, and use a second terminal to check the status.
+Launch **Claude Dictate** (**Claude 语音输入** in a Chinese locale) from the app menu, or run `./claude-dictate` in a graphical terminal. In a second terminal, check the state.
 
 ```sh
 ./claude-dictate --status
 ```
 
-| `state` | What to do |
+| State | What to do |
 | --- | --- |
 | `starting` | Give Claude a few seconds to start, then check again. |
-| `setup` | In the tray menu, choose **打开 Claude 听写终端** (open the Claude dictation terminal). Follow the prompt to trust the dedicated workspace or sign in. Choose **重新连接 Claude** (reconnect) if needed. |
-| `ready` | Try a sentence. If the `message` field reports a device or session problem, follow its instructions first. |
-| `off` | Start the app from the Ubuntu app menu. |
-| `paused` | Uncheck **暂停听写** (pause dictation) in the tray menu. |
-| `error` | Read `message`, inspect the Claude dictation terminal, and reconnect after resolving the issue. |
+| `setup` | In the microphone menu choose **打开 Claude 听写终端** (open the dictation terminal). Follow the prompt to trust the workspace or sign in. Choose **重新连接 Claude** (reconnect) if needed. |
+| `ready` | Focus a blank note and try the shortcut. |
+| `paused` / `off` | Uncheck **暂停听写** (pause dictation) in the menu, or start the app if it is off. |
+| `error` | Read the `message` field, check the dictation terminal, and reconnect after resolving the issue. |
 
-**Try it in a blank note.** Focus the text field, hold **Right Ctrl** on its own, and wait for **录音** (recording) in the top bar. Say a short sentence, then release the key. The finished sentence should appear at the cursor. Open **听写历史** (dictation history) from the microphone menu to find it there as well. If you’re installing for someone, they can do this last microphone check themselves.
-
-If the tray icon is missing, check that the **Ubuntu AppIndicators** extension is enabled. If no audio is captured, check the input device under **Settings → Sound** and look for `/voice` messages in the Claude dictation terminal.
+Hold **Right Ctrl** on its own, wait for the recording indicator, say a short sentence and release. Check that the sentence appears at the cursor. Open **听写历史** (dictation history) from the microphone menu to find it again. When installing for someone else, leave this microphone check to the person at the keyboard.

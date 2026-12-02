@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-**按住右 Ctrl 说话，松手，文字就到了光标的位置。** Claude Dictate 把 Claude Code 的语音输入带到 Ubuntu 桌面。回一条消息、写几行笔记，或在终端里给 Agent 交代任务，都可以直接对着眼前的输入框说。
+**按住右 Ctrl 说话，松手，文字就到了光标的位置。** Claude Dictate 把 Claude Code 的语音输入带到 Linux 的 X11 桌面。回一条消息、写几行笔记，或在终端里给 Agent 交代任务，都可以直接对着眼前的输入框说。
 
 [![循环演示：按住右 Ctrl 说话、松手填入笔记，再从历史复制原文](docs/media/dictation.webp)](https://kokecacao.github.io/claude-dictate/media/claude-dictate.mp4)
 
@@ -28,54 +28,53 @@
 
 ## 让 Agent 帮我安装
 
-适用于 **Linux 上的 Ubuntu GNOME 桌面，使用 Xorg（X11）会话**。准备一个可用的麦克风，以及已登录、能够使用 `/voice` 的 Claude Code。项目已在 Ubuntu 22.04.5、GNOME 42、Claude Code 2.1.310 上验证。
+把同一个仓库链接发给 Agent，它会根据你使用的桌面选择安装方式。
+
+| 你的桌面 | 对应版本 |
+| --- | --- |
+| **Linux · X11** | 使用本项目，在 Debian、Ubuntu、Fedora 或 Arch 上按住 **右 Ctrl** 听写。[Linux 安装指南](INSTALL.zh-CN.md) |
+| **Windows 10 / 11** | 原版通过 AutoHotkey 实现，快捷键是 **Ctrl+Space**。[android6/claude-dictate](https://github.com/android6/claude-dictate) |
+| **macOS 26 及以上** | Mac 版默认按住 **Fn** 听写。[maximcdq/claude-dictate-mac](https://github.com/maximcdq/claude-dictate-mac) |
 
 把下面整段复制给能操作你电脑的 Agent 即可。
 
 ```text
-请帮我在这台 Linux 桌面安装并启动 Claude Dictate。按仓库里的 INSTALL.zh-CN.md 检查环境、安装依赖和程序，检查启动状态，再带我试说第一句。需要我登录或操作桌面时请告诉我。
+请帮我在这台电脑安装 Claude Dictate。先读下面仓库里的 INSTALL.zh-CN.md，识别桌面操作系统，按对应项目的指南安装。若是 Linux，先确认图形会话和发行版，再安装依赖。装好后启动程序，带我试说第一句。
 
 https://github.com/KokeCacao/claude-dictate
 ```
 
-已经把仓库链接发给 Agent 了？再说一句「按 INSTALL.zh-CN.md 帮我装好」，它就有完整的安装步骤。
-
 <details>
-<summary><strong>自己安装，或直接下载 ZIP</strong></summary>
+<summary><strong>手动安装 Linux 版，或下载 ZIP</strong></summary>
 
-如果当前是 Wayland，请先保存工作，注销后在登录界面的齿轮菜单选择 **Ubuntu on Xorg**。在图形桌面的终端里，确认 `claude --version` 能正常输出，然后安装 Ubuntu 依赖。
-
-```sh
-sudo apt install git build-essential pkg-config libx11-dev libxi-dev libxtst-dev libxres-dev libglib2.0-dev \
-  python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 gnome-shell-extension-appindicator \
-  tmux gnome-terminal alsa-utils
-```
+准备 X11 桌面、本机麦克风，以及已登录 Claude.ai 账号、可用 `/voice` 的 Claude Code。把项目克隆到打算长期保留的位置，也可以[下载 ZIP](https://github.com/KokeCacao/claude-dictate/archive/refs/heads/master.zip) 后解压。
 
 ```sh
 mkdir -p "$HOME/.local/opt"
 git clone https://github.com/KokeCacao/claude-dictate.git "$HOME/.local/opt/claude-dictate"
 cd "$HOME/.local/opt/claude-dictate"
+./install.sh --print-deps
+```
+
+执行打印出来的 `apt`、`dnf` 或 `pacman` 命令，再以桌面用户身份安装并启动程序。
+
+```sh
 ./install.sh
 ./claude-dictate
 ```
 
-也可以 **[下载这个 Linux 版本的 ZIP](https://github.com/KokeCacao/claude-dictate/archive/refs/heads/master.zip)**，解压到打算长期保留的位置，在其中执行最后两条命令。安装器用当前用户身份运行，会添加应用菜单入口并在首次安装时启用登录自启。移动项目后，在新位置重新运行 `./install.sh`。
-
-首次出现设置提示时，从顶栏选择 **打开 Claude 听写终端**，按提示确认专用工作目录。之后可以从应用菜单打开 **Claude 语音输入 / Claude Dictate**，也可以在顶栏关闭「登录时启动」。
+安装器会添加应用菜单入口，并在首次安装时启用登录自启。如果移动项目，在新位置重新运行安装器。其他 Linux 发行版的依赖、如何选择 X11 会话、如何开启托盘和旧版 macOS 的听写方式都在[安装指南](INSTALL.zh-CN.md)里。
 
 </details>
 
 <details>
 <summary><strong>工作原理、运行状态与开发验证</strong></summary>
 
-专用的 tmux 会话驱动 Claude Code 的语音模式，顶栏预览来自会话的编辑框。定稿时，`UserPromptSubmit` 钩子把文字通过私有 Unix 套接字交还给桌面工具，并终止该次提交。X11 向普通应用发送 `Ctrl+V`，向终端发送 `Ctrl+Shift+V`。项目保留剪贴板中可读取的格式，期间用户新复制的内容优先。
+专用的 tmux 会话驱动 Claude Code 的语音模式，顶栏预览来自会话的编辑框。定稿时，`UserPromptSubmit` 钩子把文字通过私有 Unix 套接字交还给桌面工具，并终止该次提交。X11 向普通应用发送 `Ctrl+V`，向终端发送 `Ctrl+Shift+V`，终端需将这个组合键绑定为粘贴。项目保留剪贴板中可读取的格式，期间用户新复制的内容优先。
 
 在项目目录执行 `./claude-dictate --status` 可以查询状态。顶栏菜单可以暂停听写或重新连接 Claude。发现多个已登录的同级 Claude 配置时，还会出现账号切换入口。[安装指南](INSTALL.zh-CN.md) 中列出了首次启动和常见状态的处理方法。
 
-```sh
-sudo apt install xvfb xauth xdotool
-make check
-```
+先安装 Xvfb（含 `xvfb-run`）、`xauth`、`xdotool` 和 `dbus-run-session`，再运行 `make check`。安装器和 X11 集成测试已在 Ubuntu 22.04.5、Debian 13、Fedora 44 和 Arch Linux 运行通过。最初使用的桌面环境为 Ubuntu GNOME 42，Claude Code 版本为 2.1.310。
 
 测试覆盖短句、取消、自动停止、切窗、终端粘贴、剪贴板的多种格式与并发更新，以及历史记录。X11 集成测试在独立的 Xvfb 中运行。
 

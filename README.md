@@ -1,55 +1,51 @@
-# Claude Dictate
+# <img src="docs/media/logo.svg" width="36" height="36" alt=""> Claude Dictate
 
-**按住右 Ctrl 说话，松手，文字就到了光标的位置。** Claude Dictate 把 Claude Code 的语音输入带到 Ubuntu 桌面。回一条消息、写几行笔记，或在终端里给 Agent 交代任务，都可以直接对着眼前的输入框说。
+**English** · [简体中文](README.zh-CN.md)
 
-[![播放 Claude Dictate 演示：按住右 Ctrl 说话，松开后整句填入笔记](docs/media/cover.png)](https://kokecacao.github.io/claude-dictate/media/claude-dictate.mp4)
+**Hold Right Ctrl to speak. Release it to type.** Claude Dictate brings Claude Code’s voice input to the app you’re already using on Ubuntu. Dictate a chat reply, add a line to your meeting notes, or give your terminal agent its next task.
 
-**[看 21 秒演示 ↗](https://kokecacao.github.io/claude-dictate/media/claude-dictate.mp4)**　·　**[让 Agent 帮我安装 ↓](#让-agent-帮我安装)**
+[![Looping demo of Right Ctrl dictation. The top bar previews speech, the complete sentence appears in a note on release, and the same sentence can be copied from history.](docs/media/dictation.webp)](https://kokecacao.github.io/claude-dictate/media/claude-dictate.mp4)
 
-## 说完那句，接着手头的事
+[Watch the full demo with sound · 21 seconds](https://kokecacao.github.io/claude-dictate/media/claude-dictate.mp4) · [Install with your agent](#install-with-your-agent)
 
-比如你正在写周会提纲，光标停在空白的一行。
+## From voice to cursor
 
-1. **按住右 Ctrl。** 看到顶栏显示「录音」，就可以开口。边说边看，顶栏会预览最近识别出的几个字。
-2. **说一句「周五的演示，留十分钟给大家提问。」** 松开右 Ctrl，转写完成后，整句会填进此时拥有焦点的输入框。想换个落点，听写时用鼠标点过去就行。
-3. **看一眼，再发送。** 文字和手打的一样，可以改。回车由你来按。这一段想重说，录音时按 `Esc` 就能取消。
+1. Click where you want the words to go. Hold **Right Ctrl** on its own. When the top bar shows **录音** (recording), start speaking. You’ll see a live preview there as you talk.
+2. Release **Right Ctrl**. The finished sentence appears in whichever field has focus when the transcript arrives. You can even click a different window while you’re speaking.
+3. Edit the text or press **Enter** when you’re ready to send it. To discard a take while recording, press **Esc**.
 
-平时的 `Ctrl+C` 等组合键照常使用。听写前已经复制的链接或图片，下一次手动粘贴时仍然可用。
+Shortcuts such as **Ctrl+C** still work. If you copied a link or an image before dictating, it’s still there the next time you paste.
 
-## 刚才那句，还能找回来
+## Find that sentence again
 
-点顶栏麦克风，打开 **听写历史**。每段定稿在粘贴前就会保存。即使输入框没接住，选中那条记录，点 **复制全文** 就能继续用。下面是应用实窗，内容为演示用的三条听写。
+Click the microphone in the top bar and choose **听写历史** (dictation history). Claude Dictate saves each finished transcript before pasting it, so you can recover a line even if an app missed the paste. Select an entry and click **复制全文** (copy full text). The screenshot shows the actual window with sample entries.
 
-<img src="docs/media/history.png" alt="真实的 GTK 听写历史窗口，展示三条示例、当前选中的完整转写和复制全文按钮" width="610">
+<img src="docs/media/history.png" alt="Dictation history showing three sample entries, the full text of the selected entry, and the copy button" width="605">
 
-语音由所选账号的 **Claude 服务在线转写**，识别语言沿用该 Claude Code 配置。工具在本机保存文字历史，默认位置是 `~/.local/share/claude-dictate/history.sqlite3`，也遵循 `XDG_DATA_HOME`。
+Claude transcribes your speech online using the language in your selected Claude Code profile. Claude Dictate stores your text history locally in `~/.local/share/claude-dictate/history.sqlite3` and respects `XDG_DATA_HOME`.
 
-## 让 Agent 帮我安装
+## Install with your agent
 
-适用于 **Linux 上的 Ubuntu GNOME 桌面，使用 Xorg（X11）会话**。准备一个可用的麦克风，以及已登录、能够使用 `/voice` 的 Claude Code。项目已在 Ubuntu 22.04.5、GNOME 42、Claude Code 2.1.310 上验证。
+You’ll need **Ubuntu GNOME on Xorg (X11)**, a microphone, and a signed-in Claude Code account with working `/voice`. Tested on Ubuntu 22.04.5 with GNOME 42 and Claude Code 2.1.310.
 
-把下面整段复制给能操作你电脑的 Agent 即可。
+Copy this message to an agent that can run commands on your desktop computer.
 
 ```text
-请帮我在这台 Linux 桌面安装并启动 Claude Dictate。按仓库里的 INSTALL.md 检查环境、安装依赖和程序，检查启动状态，再带我试说第一句。需要我登录或操作桌面时请告诉我。
+Please install and start Claude Dictate on my Linux desktop. Follow INSTALL.md in this repository to check my environment, install the dependencies and app, verify its status, and walk me through my first dictation. Let me know when I need to sign in or use the microphone.
 
 https://github.com/KokeCacao/claude-dictate
 ```
 
-已经把仓库链接发给 Agent 了？再说一句「按 INSTALL.md 帮我装好」，它就有完整的安装步骤。
-
 <details>
-<summary><strong>自己安装，或直接下载 ZIP</strong></summary>
+<summary><strong>Install it yourself or download the ZIP</strong></summary>
 
-如果当前是 Wayland，请先保存工作，注销后在登录界面的齿轮菜单选择 **Ubuntu on Xorg**。在图形桌面的终端里，确认 `claude --version` 能正常输出，然后安装 Ubuntu 依赖。
+In a terminal on your GNOME desktop, check that `echo "$XDG_SESSION_TYPE"` prints `x11` and `claude --version` works. Install the Ubuntu dependencies, then clone the project to a directory you’ll keep.
 
 ```sh
 sudo apt install git build-essential pkg-config libx11-dev libxi-dev libxtst-dev libxres-dev libglib2.0-dev \
   python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 gnome-shell-extension-appindicator \
   tmux gnome-terminal alsa-utils
-```
 
-```sh
 mkdir -p "$HOME/.local/opt"
 git clone https://github.com/KokeCacao/claude-dictate.git "$HOME/.local/opt/claude-dictate"
 cd "$HOME/.local/opt/claude-dictate"
@@ -57,26 +53,26 @@ cd "$HOME/.local/opt/claude-dictate"
 ./claude-dictate
 ```
 
-也可以 **[下载这个 Linux 版本的 ZIP](https://github.com/KokeCacao/claude-dictate/archive/refs/heads/master.zip)**，解压到打算长期保留的位置，在其中执行最后两条命令。安装器用当前用户身份运行，会添加应用菜单入口并在首次安装时启用登录自启。移动项目后，在新位置重新运行 `./install.sh`。
+You can also [download the ZIP](https://github.com/KokeCacao/claude-dictate/archive/refs/heads/master.zip). Extract it to a permanent directory, then run the last two commands from there. The installer adds an app menu entry and enables startup at login on first install. If you move the directory, rerun `./install.sh` from its new location.
 
-首次出现设置提示时，从顶栏选择 **打开 Claude 听写终端**，按提示确认专用工作目录。之后可以从应用菜单打开 **Claude 语音输入 / Claude Dictate**，也可以在顶栏关闭「登录时启动」。
+The [installation guide](INSTALL.md) covers switching to Xorg, first-time Claude prompts, and checking the tray status.
 
 </details>
 
 <details>
-<summary><strong>工作原理、运行状态与开发验证</strong></summary>
+<summary><strong>Under the hood and running the tests</strong></summary>
 
-专用的 tmux 会话驱动 Claude Code 的语音模式，顶栏预览来自会话的编辑框。定稿时，`UserPromptSubmit` 钩子把文字通过私有 Unix 套接字交还给桌面工具，并终止该次提交。X11 向普通应用发送 `Ctrl+V`，向终端发送 `Ctrl+Shift+V`。项目保留剪贴板中可读取的格式，期间用户新复制的内容优先。
+A dedicated tmux session runs Claude Code in voice mode. The top bar reads the live preview from its input field. When the transcript is ready, a `UserPromptSubmit` hook returns the text over a private Unix socket and stops that submission. The X11 helper pastes with **Ctrl+V** in regular apps and **Ctrl+Shift+V** in terminals. It preserves readable clipboard formats and gives priority to anything you copy during dictation.
 
-在项目目录执行 `./claude-dictate --status` 可以查询状态。顶栏菜单可以暂停听写或重新连接 Claude。发现多个已登录的同级 Claude 配置时，还会出现账号切换入口。[安装指南](INSTALL.md) 中列出了首次启动和常见状态的处理方法。
+Run `./claude-dictate --status` from the project directory to check the current state. The tray menu lets you pause dictation, reconnect to Claude, or toggle startup at login. If the app finds multiple signed-in Claude profiles in sibling directories, the menu also lets you switch accounts.
 
 ```sh
 sudo apt install xvfb xauth xdotool
 make check
 ```
 
-测试覆盖短句、取消、自动停止、切窗、终端粘贴、剪贴板的多种格式与并发更新，以及历史记录。X11 集成测试在独立的 Xvfb 中运行。
+The tests cover short phrases, cancellation, automatic stops, focus changes, terminal paste, clipboard formats and concurrent updates, and history. The X11 tests run in an isolated Xvfb display.
 
 </details>
 
-本项目专注 Linux 桌面，沿用了 [android6/claude-dictate](https://github.com/android6/claude-dictate) 的听写思路。上游许可见 [LICENSE.upstream](LICENSE.upstream)。
+Inspired by the original [android6/claude-dictate](https://github.com/android6/claude-dictate). The upstream license is included in [LICENSE.upstream](LICENSE.upstream).

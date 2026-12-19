@@ -1,6 +1,5 @@
 """Drive a dedicated Claude Code TUI. Its submit hook returns final text via IPC."""
 import json
-import os
 import re
 import shlex
 import shutil
@@ -11,6 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import NamedTuple
 
+from .accounts import claude_env
 from .config import ROOT, WORKSPACE, claude_binary, profile_root, runtime_dir
 
 RULE = re.compile(r"^[─━╌┄╴╶]{5}")
@@ -50,12 +50,21 @@ def composer(screen):
     return None
 
 
+def login_required(screen, prompt):
+    # Never match the user's draft or an earlier transcript above the prompt.
+    status = (prompt.footer if prompt else screen).lower()
+    return any(phrase in status for phrase in (
+        "login expired", "not logged in", "please run /login", "please log in again",
+        "oauth token has expired", "voice mode needs a claude.ai account",
+    ))
+
+
 def screen_issue(screen):
     s = screen.lower()
     for phrases, message in (
         (("is this a project you created", "yes, i trust this folder", "trust this workspace"), "请从顶栏打开 Claude 终端，确认听写工作目录"),
         (("choose the text style", "choose the theme", "select a login method", "let’s get started", "let's get started"), "请从顶栏打开 Claude 终端，完成首次设置"),
-        (("please run /login", "not logged in", "voice mode needs a claude.ai account", "needs a claude subscription", "voice isn't available"), "请在 Claude Code 登录支持 /voice 的账号，再重新连接"),
+        (("needs a claude subscription", "voice isn't available"), "请在 Claude Code 登录支持 /voice 的账号，再重新连接"),
         (("no audio detected", "lost the microphone", "no recording device", "couldn't open a microphone", "microphone access is denied"), "麦克风无法录音，请检查系统输入设备"),
         (("voice connection failed", "voice stream error", "voice recording failed", "dictation error:", "voice mode needs sox"), "Claude 语音连接或录音失败，请查看 Claude 终端"),
     ):
@@ -67,6 +76,7 @@ def screen_issue(screen):
 class VoiceSession:
     def __init__(self, workspace=WORKSPACE):
         self.workspace = Path(workspace)
+        self.profile = None
         self.temp = None
         self.receiver = None
         self.tmux = []
@@ -95,7 +105,9 @@ class VoiceSession:
                 }]}]},
             }
             # Respect the user's existing dictation language without loading unrelated hooks.
-            config = profile_root()
+            if self.profile is None:
+                self.profile = profile_root()
+            config = self.profile
             try:
                 language = json.loads((config / "settings.json").read_text()).get("language")
                 if isinstance(language, str):
@@ -104,17 +116,7 @@ class VoiceSession:
                 pass
             path = p / "settings.json"
             path.write_text(json.dumps(settings, ensure_ascii=False))
-            env = os.environ.copy()
-            env.pop("TMUX", None)
-            env.pop("TMUX_PANE", None)
-            env.pop("CLAUDECODE", None)
-            # The CLI uses a different bootstrap file when its default directory
-            # is explicitly set. Preserve the normal login and first-run state.
-            if config != Path.home() / ".claude":
-                env["CLAUDE_CONFIG_DIR"] = str(config)
-            elif env.get("CLAUDE_CONFIG_DIR") != str(config):
-                env.pop("CLAUDE_CONFIG_DIR", None)
-            env["PATH"] = str(Path(cli).parent) + os.pathsep + env.get("PATH", os.defpath)
+            env = claude_env(cli, config)
             self._run("new-session", "-d", "-s", "voice", "-x", "112", "-y", "36",
                       "-c", str(self.workspace), cli, "--settings", str(path),
                       "--setting-sources", "", "--strict-mcp-config", "--tools", "",

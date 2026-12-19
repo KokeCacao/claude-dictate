@@ -43,10 +43,18 @@ def profile_root():
     return Path(chosen).expanduser() if chosen else Path.home() / ".claude"
 
 
+def fallback_profiles():
+    """Only profiles explicitly approved for online dictation may be tried."""
+    paths = preferences().get("fallback_profiles", [])
+    if not isinstance(paths, list):
+        return []
+    return list(dict.fromkeys(Path(p) for p in paths if isinstance(p, str) and os.path.isabs(p)))
+
+
 def profile_choices():
-    """Discover sibling Claude profiles by presence of login metadata, without opening it."""
+    """Discover sibling profiles and named accounts without opening credentials."""
     default = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    roots = [default, profile_root()]
+    roots = [default, profile_root(), *fallback_profiles()]
     pattern = ".claude*" if default.parent == Path.home() else "*"
     for candidate in sorted(default.parent.glob(pattern)):
         try:
@@ -54,6 +62,12 @@ def profile_choices():
                 roots.append(candidate)
         except OSError:
             continue
+    accounts = Path(os.environ.get("CLAUDE_ACCOUNTS_DIR") or Path.home() / ".local/share/claude-accounts")
+    try:
+        roots.extend(marker.parent for marker in sorted((accounts / "profiles").glob("*/.registered"))
+                     if marker.is_file())
+    except OSError:
+        pass
     return list(dict.fromkeys(roots))
 
 

@@ -1,5 +1,6 @@
 """Exercise the indicator, history copy and the launcher's single-instance handoff."""
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -8,9 +9,9 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from dictate.app import Tray, Gtk
+from dictate.app import GLib, Gtk, Tray
 from dictate.desktop import Gdk
-from dictate.config import AUTOSTART, DATA, ENTRY, runtime_dir
+from dictate.config import AUTOSTART, DATA, ENTRY, fallback_profiles, profile_root, runtime_dir
 from dictate.history import History
 from dictate.voice import VoiceSession
 
@@ -22,8 +23,28 @@ def descendants(widget):
             yield from descendants(child)
 
 
+backup = Path(os.environ["CLAUDE_ACCOUNTS_DIR"]) / "profiles" / "second"
+backup.mkdir(parents=True)
+(backup / ".registered").touch()
+preferred = profile_root()
 with patch.object(VoiceSession, "start"):
     tray = Tray(runtime_dir())
+    options = tray.account_item.get_submenu().get_children()
+    allow, = [item for item in options if type(item) is Gtk.CheckMenuItem and item.get_label() == backup.name]
+    assert not allow.get_active()
+    allow.activate()
+    assert fallback_profiles() == [backup]
+    with (patch.object(tray.voice, "screen", return_value="Login expired"),
+          patch("dictate.accounts.signed_in", side_effect=lambda p: p == backup)):
+        deadline = time.monotonic() + 3
+        while tray.voice.profile == preferred and time.monotonic() < deadline:
+            GLib.MainContext.default().iteration(False)
+            time.sleep(.005)
+        assert tray.voice.profile == backup and profile_root() == preferred
+        assert backup.name in tray.account_item.get_label()
+        assert json.loads((runtime_dir() / "status.json").read_text())["profile"] == backup.name
+    allow.activate()
+    assert not fallback_profiles() and tray.voice.profile == preferred
 
 # Claude can expose REC on the second refresh. The panel should catch it
 # before the previous 120 ms first poll, and must wait for the actual footer.

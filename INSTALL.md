@@ -62,9 +62,12 @@ Launch **Claude Dictate** (**Claude 语音输入** in a Chinese locale) from the
 | State | What to do |
 | --- | --- |
 | `starting` | Give Claude a few seconds to start, then check again. |
+| `login` | Sign in to the preferred profile or an approved backup in Claude Code. Dictation reconnects automatically within about a minute. |
 | `setup` | In the microphone menu choose **打开 Claude 听写终端** (open the dictation terminal). Follow the prompt to trust the workspace or sign in. Choose **重新连接 Claude** (reconnect) if needed. |
 | `ready` | Focus a blank note and try the shortcut. |
 | `paused` / `off` | Uncheck **暂停听写** (pause dictation) in the menu, or start the app if it is off. |
 | `error` | Read the `message` field, check the dictation terminal, and reconnect after resolving the issue. |
+
+To enable automatic switching, check backup profiles under **Claude 账号** in the microphone menu. Claude Dictate discovers sibling profiles and accounts registered under `~/.local/share/claude-accounts/profiles/`. It also respects `CLAUDE_ACCOUNTS_DIR`. Each new profile may ask you to confirm the dictation workspace once. The app checks `claude auth status --json` and leaves credential management to Claude Code.
 
 Hold **Right Ctrl** on its own, wait for the recording indicator, say a short sentence and release. Check that the sentence appears at the cursor. Open **听写历史** (dictation history) from the microphone menu to find it again. When installing for someone else, leave this microphone check to the person at the keyboard.

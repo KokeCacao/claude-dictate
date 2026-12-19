@@ -24,6 +24,12 @@ Click the microphone in the top bar and choose **听写历史** (dictation histo
 
 Claude transcribes your speech online using the language in your selected Claude Code profile. Claude Dictate stores your text history locally in `~/.local/share/claude-dictate/history.sqlite3` and respects `XDG_DATA_HOME`.
 
+## Switch accounts when a login expires
+
+If you have multiple profiles, open **Claude 账号** (Claude accounts) in the microphone menu. Its title shows the active profile. Choose your preferred profile, then check any backups under **登录失效时允许切换到**. Backups are off by default. Choose only accounts you want to use for online transcription.
+
+When a login expires, Claude Dictate checks your preferred profile and approved backups. Your preference stays saved. If all logins expire, the app checks once a minute and reconnects after you sign back in to one of them. If recording was interrupted, wait until the microphone is ready and dictate again. Choose **重新连接 Claude** to retry your preferred profile immediately.
+
 ## Install with your agent
 
 Use one link on any of these desktops. Your agent can pick the right installer.
@@ -70,7 +76,7 @@ The installer adds an app-menu entry and enables startup at login. If you move t
 
 A dedicated tmux session runs Claude Code in voice mode. The top bar reads the live preview from its input field. When the transcript is ready, a `UserPromptSubmit` hook returns the text over a private Unix socket and stops that submission. The X11 helper pastes with **Ctrl+V** in regular apps and **Ctrl+Shift+V** in terminals that bind that shortcut to paste. It preserves readable clipboard formats and gives priority to anything you copy during dictation.
 
-Run `./claude-dictate --status` from the project directory to check the current state. The tray menu lets you pause dictation, reconnect to Claude, or toggle startup at login. If the app finds multiple signed-in Claude profiles in sibling directories, the menu also lets you switch accounts.
+Run `./claude-dictate --status` from the project directory to check the current state and active profile. The tray menu lets you pause dictation, reconnect to Claude, or toggle startup at login.
 
 Install Xvfb (including `xvfb-run`), `xauth`, `xdotool` and `dbus-run-session`, then run `make check`. The installer and X11 integration tests have run on Ubuntu 22.04.5, Debian 13, Fedora 44 and Arch Linux. The original desktop setup used Ubuntu GNOME 42 and Claude Code 2.1.310.
 

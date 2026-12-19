@@ -62,9 +62,12 @@ cd "$HOME/.local/opt/claude-dictate"
 | 状态 | 处理方式 |
 | --- | --- |
 | `starting` | 等待 Claude 启动，数秒后再查一次。 |
+| `login` | 听写在等待可用的登录。用 Claude Code 登录首选账号或已勾选的备用账号，听写会在一分钟左右自动重连。 |
 | `setup` | 从麦克风菜单选择「打开 Claude 听写终端」，按提示确认工作目录或登录，需要时选择「重新连接 Claude」。 |
 | `ready` | 在空白笔记里点一下，试说一句。 |
 | `paused` / `off` | 分别取消菜单里的「暂停听写」，或从应用菜单启动程序。 |
 | `error` | 查看 `message` 和 Claude 听写终端中的提示，处理后重新连接。 |
+
+如需自动切换，在麦克风菜单的 **Claude 账号** 下勾选备用账号。听写可发现同级配置和 `~/.local/share/claude-accounts/profiles/` 下已注册的账号，也支持 `CLAUDE_ACCOUNTS_DIR`。每个新账号首次使用时可能需要确认听写目录。听写通过 `claude auth status --json` 检查登录，凭据由 Claude Code 管理。
 
 单独按住 **右 Ctrl**，等到录音指示出现，说「今天试试语音输入」，再松手。确认文字出现在光标处，再从麦克风菜单打开「听写历史」，就能找到刚才那句话。如果由 Agent 安装，这一步留给坐在电脑前的人完成。

@@ -23,7 +23,8 @@ class DesktopTests(unittest.TestCase):
             env = dict(os.environ, GDK_BACKEND="x11", XDG_SESSION_TYPE="x11", NO_AT_BRIDGE="1",
                        GIO_USE_VFS="local", XDG_CONFIG_HOME=directory + "/config",
                        XDG_DATA_HOME=directory + "/data", XDG_RUNTIME_DIR=directory,
-                       CLAUDE_DICTATE_CLI="/usr/bin/true", CLAUDE_CONFIG_DIR=directory + "/profile")
+                       CLAUDE_DICTATE_CLI="/usr/bin/true", CLAUDE_CONFIG_DIR=directory + "/profile",
+                       CLAUDE_ACCOUNTS_DIR=directory + "/accounts")
             result = subprocess.run(["xvfb-run", "-a", "/usr/bin/dbus-run-session", "--", "/usr/bin/python3",
                                      str(ROOT / "tests/tray_checks.py")], env=env, capture_output=True,
                                     text=True, timeout=25)

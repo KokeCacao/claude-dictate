@@ -26,6 +26,12 @@
 
 语音由所选账号的 **Claude 服务在线转写**，识别语言沿用该 Claude Code 配置。工具在本机保存文字历史，默认位置是 `~/.local/share/claude-dictate/history.sqlite3`，也遵循 `XDG_DATA_HOME`。
 
+## 登录过期时自动切换
+
+有多个 Claude 配置时，点顶栏麦克风，打开 **Claude 账号**。菜单标题显示当前听写账号。先选首选账号，再在 **登录失效时允许切换到** 下勾选备用账号。默认不勾选任何备用账号。只勾选你愿意用来在线转写的账号。
+
+登录失效后，听写会检查首选账号和你允许的备用账号，保留首选设置。如果都已过期，听写每分钟复查一次，重新登录其中一个即可自动恢复。录音中断时，请等到就绪再按右 Ctrl 重说。点 **重新连接 Claude** 可以立即重试首选账号。
+
 ## 让 Agent 帮我安装
 
 把同一个仓库链接发给 Agent，它会根据你使用的桌面选择安装方式。
@@ -72,7 +78,7 @@ cd "$HOME/.local/opt/claude-dictate"
 
 专用的 tmux 会话驱动 Claude Code 的语音模式，顶栏预览来自会话的编辑框。定稿时，`UserPromptSubmit` 钩子把文字通过私有 Unix 套接字交还给桌面工具，并终止该次提交。X11 向普通应用发送 `Ctrl+V`，向终端发送 `Ctrl+Shift+V`，终端需将这个组合键绑定为粘贴。项目保留剪贴板中可读取的格式，期间用户新复制的内容优先。
 
-在项目目录执行 `./claude-dictate --status` 可以查询状态。顶栏菜单可以暂停听写或重新连接 Claude。发现多个已登录的同级 Claude 配置时，还会出现账号切换入口。[安装指南](INSTALL.zh-CN.md) 中列出了首次启动和常见状态的处理方法。
+在项目目录执行 `./claude-dictate --status` 可以查询状态和当前听写账号。顶栏菜单可以暂停听写或重新连接 Claude。[安装指南](INSTALL.zh-CN.md) 中列出了首次启动和常见状态的处理方法。
 
 先安装 Xvfb（含 `xvfb-run`）、`xauth`、`xdotool` 和 `dbus-run-session`，再运行 `make check`。安装器和 X11 集成测试已在 Ubuntu 22.04.5、Debian 13、Fedora 44 和 Arch Linux 运行通过。最初使用的桌面环境为 Ubuntu GNOME 42，Claude Code 版本为 2.1.310。
 

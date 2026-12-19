@@ -1,7 +1,7 @@
 """Coordinate the physical hold, Claude tap mode, and asynchronous clipboard delivery."""
 import time
 
-from .voice import composer, screen_issue
+from .voice import composer, login_required, screen_issue
 
 
 class Controller:
@@ -48,12 +48,25 @@ class Controller:
         self.preview("")
         self.status("paused", "已暂停")
 
+    def require_login(self):
+        # Never replay a draft or resume recording under a different account.
+        if self.state in {"arming", "recording", "finishing"}:
+            self._escape()
+        self.held = False
+        self.final = None
+        self.last_text = ""
+        self.preview("")
+        self.status("login", "Claude 登录已失效，重新登录后听写将自动恢复")
+
     def press(self):
         if self.state != "ready":
             return
         try:
             screen = self.session.screen()
             prompt = composer(screen)
+            if login_required(screen, prompt):
+                self.require_login()
+                return
             if prompt is None or prompt.text or prompt.recording:
                 self.connect("正在清理听写会话，请稍后再试")
                 return
@@ -76,12 +89,15 @@ class Controller:
             # Read a fresh footer: Space after an automatic stop could start another recording.
             self.tick()
 
+    def _escape(self):
+        try:
+            self.session.key("Escape")
+        except RuntimeError:
+            pass
+
     def cancel(self):
         if self.state in {"arming", "recording", "finishing", "captured"}:
-            try:
-                self.session.key("Escape")
-            except RuntimeError:
-                pass
+            self._escape()
             # A late hook can only reach the old socket.
             self.connect("听写已取消")
 
@@ -145,7 +161,7 @@ class Controller:
 
     def tick(self):
         now = self.clock()
-        if self.state in {"off", "paused", "error", "pasting", "captured"}:
+        if self.state in {"off", "paused", "error", "pasting", "captured", "login"}:
             return True
         active = self.state in {"arming", "recording", "finishing"}
         try:
@@ -155,7 +171,9 @@ class Controller:
                 return True
             screen = self.session.screen()
             prompt = composer(screen)
-            if active:
+            if login_required(screen, prompt):
+                self.require_login()
+            elif active:
                 self._poll_active(screen, prompt, now)
             elif self.state in {"starting", "setup"}:
                 problem = screen_issue(screen)

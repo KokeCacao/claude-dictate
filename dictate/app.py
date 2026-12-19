@@ -4,6 +4,7 @@ import os
 import signal
 import sys
 import textwrap
+import threading
 import unicodedata
 
 import gi
@@ -17,7 +18,9 @@ except (ImportError, ValueError):
     from gi.repository import AppIndicator3 as Indicator
 from gi.repository import Gio, GLib, Gtk
 
-from .config import AUTOSTART, preferences, profile_choices, profile_root, runtime_dir, save_preferences, set_autostart
+from .accounts import AccountMonitor
+from .config import (AUTOSTART, fallback_profiles, preferences, profile_choices, profile_root,
+                     runtime_dir, save_preferences, set_autostart)
 from .controller import Controller
 from .desktop import Desktop
 from .history import History
@@ -28,12 +31,18 @@ ICONS = {
     "recording": "media-record-symbolic", "captured": "emblem-ok-symbolic",
     "arming": "content-loading-symbolic", "finishing": "content-loading-symbolic",
     "starting": "content-loading-symbolic", "pasting": "edit-paste-symbolic",
-    "setup": "dialog-warning-symbolic", "error": "dialog-warning-symbolic",
+    "setup": "dialog-warning-symbolic", "login": "dialog-warning-symbolic", "error": "dialog-warning-symbolic",
     "paused": "media-playback-pause-symbolic",
 }
 
-POLL_MS = {"ready": 12_000, "starting": 440, "setup": 440, "arming": 25,
+POLL_MS = {"ready": 12_000, "starting": 440, "setup": 440, "login": 1000, "arming": 25,
            "recording": 120, "finishing": 120}
+
+
+def check_in_background(check, finished):
+    def worker():
+        GLib.idle_add(finished, check())
+    threading.Thread(target=worker, daemon=True).start()
 
 
 def panel_tail(text, width=24):
@@ -86,7 +95,8 @@ class Tray:
         self.voice = VoiceSession()
         self.desktop = Desktop(self.on_key)
         self.control = Controller(self.voice, self.changed, self.preview, self.deliver)
-        self.control.connect()
+        self.accounts = AccountMonitor(self.control, check_in_background)
+        self.reconnect(None)
 
     def schedule(self):
         if self.timer:
@@ -99,6 +109,7 @@ class Tray:
     def poll(self):
         self.timer = 0
         self.control.tick()
+        self.accounts.poll()
         if not self.timer:
             self.schedule()
         return False
@@ -119,10 +130,15 @@ class Tray:
 
     def add_profiles(self):
         paths = profile_choices()
+        self.account_item = None
         if len(paths) < 2:
             return
         sub = Gtk.Menu()
-        self.item("Claude 账号").set_submenu(sub)
+        self.account_item = self.item("Claude 账号")
+        self.account_item.set_submenu(sub)
+        heading = Gtk.MenuItem.new_with_label("首选账号")
+        heading.set_sensitive(False)
+        sub.append(heading)
         group = None
         for path in paths:
             option = Gtk.RadioMenuItem.new_with_label_from_widget(group, path.name)
@@ -130,6 +146,26 @@ class Tray:
             option.set_active(path == profile_root())
             option.connect("toggled", self.select_profile, path)
             sub.append(option)
+        sub.append(Gtk.SeparatorMenuItem())
+        heading = Gtk.MenuItem.new_with_label("登录失效时允许切换到")
+        heading.set_sensitive(False)
+        sub.append(heading)
+        allowed = fallback_profiles()
+        for path in paths:
+            option = Gtk.CheckMenuItem.new_with_label(path.name)
+            option.set_active(path in allowed)
+            option.connect("toggled", self.toggle_fallback, path)
+            sub.append(option)
+
+    def toggle_fallback(self, item, path):
+        allowed = [p for p in fallback_profiles() if p != path]
+        if item.get_active():
+            allowed.append(path)
+        save_preferences(fallback_profiles=[str(p) for p in allowed])
+        self.accounts.reset()
+        if (not item.get_active() and self.voice.profile == path and path != profile_root()
+                and not self.pause_switch.get_active()):
+            self.reconnect(None)
 
     def select_profile(self, item, path):
         if item.get_active() and path != profile_root():
@@ -145,13 +181,17 @@ class Tray:
         self.desktop.lib.cd_enabled(state in {"ready", "arming", "recording", "finishing", "captured"})
         self.desktop.lib.cd_escape(state in {"arming", "recording", "finishing", "captured"})
         self.status_item.set_label(message)
+        profile = self.voice.profile.name
+        if self.account_item is not None:
+            self.account_item.set_label(f"Claude 账号（{profile}）")
         icon = ICONS.get(state, "audio-input-microphone-symbolic")
         if state == "ready" and message != "就绪":
             icon = "dialog-warning-symbolic"
         self.indicator.set_icon_full(icon, message)
         self.render_preview()
         tmp = self.run / "status.tmp"
-        tmp.write_text(json.dumps({"state": state, "message": message, "pid": os.getpid()}, ensure_ascii=False))
+        tmp.write_text(json.dumps({"state": state, "message": message, "pid": os.getpid(),
+                                   "profile": profile}, ensure_ascii=False))
         os.replace(tmp, self.run / "status.json")
         self.schedule()
 
@@ -194,13 +234,15 @@ class Tray:
             self.control.pause()
             self.desktop.clipboard.abort()
         else:
-            self.control.connect()
+            self.reconnect(None)
 
     def reconnect(self, _):
         if self.pause_switch.get_active():
             self.pause_switch.set_active(False)
-        else:
-            self.control.connect()
+            return
+        self.accounts.reset()
+        self.voice.profile = profile_root()
+        self.control.connect()
         self.desktop.clipboard.abort()
 
     def terminal(self, _):
